@@ -261,7 +261,7 @@ if st.button("Upload selected files to Snowflake"):
                     cur.execute(f"USE SCHEMA IDENTIFIER('{schema}')")
 
                     for key in selected_files:
-                        st.write(f"Loading `{key}` -> {table} ...")
+                       
 
                         # infer header and create table if missing
                         cols = infer_header_from_s3(s3, selected_bucket, key)
@@ -271,7 +271,7 @@ if st.button("Upload selected files to Snowflake"):
 
                         try:
                             create_table_if_missing(cur, db, schema, table, cols)
-                            st.write(f"Table {db}.{schema}.{table} exists or created.")
+                           
                         except Exception as e:
                             st.error(f"Failed to create table {table}: {e}")
                             continue
@@ -291,4 +291,5 @@ if st.button("Upload selected files to Snowflake"):
             st.success("All COPY commands executed. Check LOAD_HISTORY or Query History for detailed results.")
         except Exception as ex:
             st.error(f"Snowflake error: {ex}")
+
 
