@@ -1,9 +1,13 @@
+# Core dependencies
 streamlit==1.38.0
 boto3==1.35.36
 botocore==1.35.36
 snowflake-connector-python==3.12.1
 pandas==2.3.2
 
-# Fix OpenSSL mismatch
-cryptography==42.0.5
+# Compatible crypto stack
+cryptography==41.0.7
 pyopenssl==23.2.0
+
+# Fix Streamlit rich conflict
+rich==13.9.4
