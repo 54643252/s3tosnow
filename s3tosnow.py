@@ -113,9 +113,9 @@ def create_snowflake_conn():
 # Keep names exactly as you requested
 # ---------------------------
 BUCKET_TO_STAGE = {
-    "boolean-migration-bucket": "stg_boolean_migration_bucket",
+    "boolean-migration-bucket": "stg_boolean_migration",
     "boolean-snowflake-demo": "stg_boolean_snowflake_demo",
-    "cf-templates-ujtwtm0g7gdc-eu-north-1": "stg_cf_templates_ujtwtm0g7gdc_eu_north_1",
+    "cf-templates-ujtwtm0g7gdc-eu-north-1": "stg_cf_templates",
     "datamigratesri": "stg_datamigratesri",
     "mysql-boolean-bucket": "stg_mysql_boolean",
     "nowflake-pipeline": "stg_nowflake_pipeline",
@@ -291,3 +291,4 @@ if st.button("Upload selected files to Snowflake"):
             st.success("All COPY commands executed. Check LOAD_HISTORY or Query History for detailed results.")
         except Exception as ex:
             st.error(f"Snowflake error: {ex}")
+
