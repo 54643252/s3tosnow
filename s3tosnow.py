@@ -1,5 +1,4 @@
 # streamlit_app.py
-import os
 import io
 import csv
 import streamlit as st
@@ -7,49 +6,18 @@ import boto3
 import snowflake.connector
 from botocore.exceptions import ClientError
 
-# ---------- helper: read connect.params ----------
-def read_connect_params(path="connect.params"):
-    params = {}
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"{path} not found. Create a file with your keys (key=value per line).")
-    with open(path, "r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            k, v = line.split("=", 1)
-            params[k.strip()] = v.strip()
-    return params
+# ---------- load params from Streamlit secrets ----------
+AWS_ACCESS_KEY_ID = st.secrets["aws_access_key_id"]
+AWS_SECRET_ACCESS_KEY = st.secrets["aws_secret_access_key"]
+AWS_REGION = st.secrets.get("region_name", "us-east-1")
 
-# ---------- load params ----------
-try:
-    params = read_connect_params("connect.params")
-except Exception as e:
-    st.error("Missing/invalid connect.params. Place it next to this script.")
-    st.stop()
-
-REQUIRED = [
-    "aws_access_key_id", "aws_secret_access_key",
-    "snowflake_user", "snowflake_password", "snowflake_account",
-    "snowflake_warehouse", "snowflake_database", "snowflake_schema",
-    "sonwflake_role"
-]
-missing = [k for k in REQUIRED if k not in params]
-if missing:
-    st.error(f"Missing keys in connect.params: {', '.join(missing)}")
-    st.stop()
-
-AWS_ACCESS_KEY_ID = params["aws_access_key_id"]
-AWS_SECRET_ACCESS_KEY = params["aws_secret_access_key"]
-AWS_REGION = params.get("aws_region", "us-east-1")
-
-SNOWFLAKE_USER = params["snowflake_user"]
-SNOWFLAKE_PASSWORD = params["snowflake_password"]
-SNOWFLAKE_ACCOUNT = params["snowflake_account"]
-SNOWFLAKE_WAREHOUSE = params["snowflake_warehouse"]
-SNOWFLAKE_DATABASE = params["snowflake_database"]
-SNOWFLAKE_SCHEMA = params["snowflake_schema"]
-SNOWFLAKE_ROLE = params.get("sonwflake_role", params.get("snowflake_role", "PIPELINE_ROLE"))
+SNOWFLAKE_USER = st.secrets["snowflake_user"]
+SNOWFLAKE_PASSWORD = st.secrets["snowflake_password"]
+SNOWFLAKE_ACCOUNT = st.secrets["snowflake_account"]
+SNOWFLAKE_WAREHOUSE = st.secrets["snowflake_warehouse"]
+SNOWFLAKE_DATABASE = st.secrets["snowflake_database"]
+SNOWFLAKE_SCHEMA = st.secrets["snowflake_schema"]
+SNOWFLAKE_ROLE = st.secrets.get("snowflake_role", "PIPELINE_ROLE")
 
 FILE_FORMAT = "PIPELINE_CSV_FORMAT"  # your existing file format in Snowflake
 
@@ -103,10 +71,6 @@ def list_files(s3_client, bucket, prefix=""):
     return keys
 
 def infer_header_from_s3(s3_client, bucket, key, max_bytes=200000):
-    """
-    Read the first few bytes of the object and return a list of cleaned column names.
-    Assumes plain CSV with header in first non-empty line.
-    """
     try:
         obj = s3_client.get_object(Bucket=bucket, Key=key, Range=f"bytes=0-{max_bytes}")
         raw = obj["Body"].read()
@@ -205,14 +169,10 @@ if st.button("Upload selected files to Snowflake"):
         try:
             with create_snowflake_conn() as conn:
                 with conn.cursor() as cur:
-                    # ensure context
                     cur.execute(f"USE DATABASE IDENTIFIER('{db}')")
                     cur.execute(f"USE SCHEMA IDENTIFIER('{schema}')")
 
                     for key in selected_files:
-                        
-
-                        # infer header and create table if missing
                         cols = infer_header_from_s3(s3, selected_bucket, key)
                         if not cols:
                             st.error(f"Could not infer header for {key}. Skipping file.")
@@ -220,7 +180,6 @@ if st.button("Upload selected files to Snowflake"):
 
                         try:
                             create_table_if_missing(cur, db, schema, table, cols)
-                            
                         except Exception as e:
                             st.error(f"Failed to create table {table}: {e}")
                             continue
